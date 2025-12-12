@@ -112,12 +112,19 @@ def generate_html_report(scan_results, output_filename):
 
     ssl = scan_results.get('ssl', {})
     cert = ssl.get('certificate_details', {}) or {}
+    # Normalize cert structure to avoid KeyError / empty UI
+    subject_val = cert.get('subject') or cert.get('subject', {}) or {}
+    issuer_val = cert.get('issuer') or cert.get('issuer', {}) or {}
+    not_after = cert.get('not_valid_after') or cert.get('notAfter') or ""
+    is_expired = cert.get('is_expired', False)
+
     cert_display = {
-        'subject': _format_subject(cert.get('subject')),
-        'issuer': _format_subject(cert.get('issuer')),
-        'not_valid_after': cert.get('not_valid_after', ''),
-        'is_expired': cert.get('is_expired', False)
+        'subject': _format_subject(subject_val) if subject_val else "Not available",
+        'issuer': _format_subject(issuer_val) if issuer_val else "Not available",
+        'not_valid_after': not_after or "Not available",
+        'is_expired': is_expired
     }
+
 
     # Format generated timestamp to a human-friendly form
     gen_raw = scan_results.get('meta', {}).get('finished_at') or scan_results.get('meta', {}).get('started_at') or (datetime.datetime.utcnow().isoformat() + "Z")
